@@ -1,0 +1,36 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: mlflow-optuna-job
+  namespace: mlops
+  labels:
+    app: mlflow-demo
+    run-type: optuna-search
+spec:
+  backoffLimit: 1
+  template:
+    metadata:
+      labels:
+        app: mlflow-demo
+        run-type: optuna-search
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: training
+          image: mlflow-demo:latest
+          imagePullPolicy: Never   # image locale chargée via `minikube image load`
+          env:
+            - name: MLFLOW_TRACKING_URI
+              value: "http://mlflow.mlops.svc.cluster.local"
+            - name: TUNING_MODE
+              value: "optuna"
+            - name: OPTUNA_N_TRIALS
+              value: "20"
+            - name: OPTUNA_N_ESTIMATORS_MIN
+              value: "10"
+            - name: OPTUNA_N_ESTIMATORS_MAX
+              value: "300"
+            - name: OPTUNA_MAX_DEPTH_MIN
+              value: "2"
+            - name: OPTUNA_MAX_DEPTH_MAX
+              value: "20"

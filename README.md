@@ -76,6 +76,45 @@ kubectl apply -f k8s/job.yaml
 Chaque nouvelle exécution crée un nouveau run dans MLflow, ce qui te permet de
 comparer plusieurs entraînements dans l'UI (onglet "Compare").
 
+## Recherche d'hyperparamètres (`TUNING_MODE`)
+
+Le script `train.py` supporte trois modes, contrôlés par la variable
+d'environnement `TUNING_MODE` :
+
+| Mode | Valeur | Description |
+|---|---|---|
+| Simple | `single` (défaut) | Un seul run avec `N_ESTIMATORS` / `MAX_DEPTH` fixes |
+| Grid search | `grid` | Teste exhaustivement toutes les combinaisons d'une grille |
+| Optuna | `optuna` | Recherche bayésienne, converge plus vite qu'une grille |
+
+### Grid search
+
+```powershell
+kubectl apply -f k8s/grid-search-job.yaml
+kubectl logs -n mlops -l run-type=grid-search -f
+```
+
+### Optuna
+
+```powershell
+kubectl apply -f k8s/optuna-job.yaml
+kubectl logs -n mlops -l run-type=optuna-search -f
+```
+
+Contrairement au grid search qui teste toutes les combinaisons à l'aveugle,
+Optuna oriente intelligemment ses essais suivants en fonction des résultats
+précédents (recherche bayésienne, sampler TPE). Avec `OPTUNA_N_TRIALS=20`
+(20 essais), il trouve généralement un résultat aussi bon ou meilleur que le
+grid search à 9 combinaisons, et cette différence se creuse encore plus si tu
+élargis les plages de recherche (`OPTUNA_N_ESTIMATORS_MIN/MAX`,
+`OPTUNA_MAX_DEPTH_MIN/MAX` dans `k8s/optuna-job.yaml`) — une grille exhaustive
+deviendrait vite trop coûteuse, alors qu'Optuna s'adapte avec le même budget
+d'essais.
+
+Dans l'UI MLflow, tu retrouveras un run parent `optuna_search` avec un essai
+enfant par trial (`trial_0`, `trial_1`, ...), exactement comme pour le grid
+search — tu peux comparer les deux approches sur les mêmes graphiques.
+
 ## Pour aller plus loin (prochaines étapes MLOps)
 
 - Automatiser le déclenchement du job (CronJob, Kubeflow Pipelines)
