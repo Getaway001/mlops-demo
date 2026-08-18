@@ -1,0 +1,26 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: mlflow-training-job
+  namespace: mlops
+  labels:
+    app: mlflow-demo
+spec:
+  backoffLimit: 2
+  template:
+    metadata:
+      labels:
+        app: mlflow-demo
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: training
+          image: mlflow-demo:latest
+          imagePullPolicy: Never   # image locale construite dans le docker de minikube
+          env:
+            - name: MLFLOW_TRACKING_URI
+              value: "http://mlflow.mlops.svc.cluster.local"
+            - name: N_ESTIMATORS
+              value: "100"
+            - name: MAX_DEPTH
+              value: "5"
