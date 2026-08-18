@@ -1,0 +1,30 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: mlflow-grid-search-job
+  namespace: mlops
+  labels:
+    app: mlflow-demo
+    run-type: grid-search
+spec:
+  backoffLimit: 1
+  template:
+    metadata:
+      labels:
+        app: mlflow-demo
+        run-type: grid-search
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: training
+          image: mlflow-demo:latest
+          imagePullPolicy: Never   # image locale chargée via `minikube image load`
+          env:
+            - name: MLFLOW_TRACKING_URI
+              value: "http://mlflow.mlops.svc.cluster.local"
+            - name: TUNING_MODE
+              value: "true"
+            - name: N_ESTIMATORS_GRID
+              value: "50,100,200"
+            - name: MAX_DEPTH_GRID
+              value: "3,5,10"
